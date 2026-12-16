@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="786" height="1348" viewBox="0 0 786 1348" role="img" aria-labelledby="title description">
+  <title id="title">Latent Sparse Attention Simulator · Architecture and data flow</title>
+  <desc id="description">raw keys → project to 64-dim index space PCA-fitted or random. project to 64-dim index space PCA-fitted or random → pool every 4 latents into 1. pool every 4 latents into 1 → k-means into buckets of ~2 latents = 8 keys keep centroids. k-means into buckets of ~2 latents = 8 keys keep centroids → cluster bucket centroids into super-buckets optional 2nd level. query → project. project → score centroids flat: all buckets / 2-level: super then shortlist. score centroids flat: all buckets / 2-level: super then shortlist → top buckets -&gt; member keys up to key budget. top buckets -&gt; member keys up to key budget → union with 4 sink tokens, 512 recent keys, unfinished tail. union with 4 sink tokens, 512 recent keys, unfinished tail → exact softmax attention over selected keys. index build (once per finished 512-key block, never rebuilt) → score centroids flat: all buckets / 2-level: super then shortlist.</desc>
+  <style>
+    svg{--bg:#f8fafc;--outline:#c8d7e6;--surface:#fff;--ink:#102947;--soft:#38516c;--border:#a4b9cf;--inverted:#fff;--slate:#526e8a;--cluster:#eef3f9;--tile:#fff}
+    .blue{color:#255cbd}.green{color:#007569}.violet{color:#6747b3}.amber{color:#aa4d11}.red{color:#af3947}.ink{color:var(--ink)}.gray{color:var(--slate)}
+    .page{fill:var(--bg);stroke:var(--outline);stroke-width:1.8}.panel{fill:var(--cluster);stroke:var(--border);stroke-width:1.5;stroke-dasharray:6 5}
+    .node{fill:var(--surface);stroke:currentColor;stroke-opacity:.62;stroke-width:1.8}
+    text{font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;text-anchor:middle;font-size:18px;font-weight:600;fill:var(--ink)}
+    .sub{font-size:17px;font-weight:400;fill:var(--soft)}.head{font-size:17px;fill:var(--soft)}.badge{font-size:16px;fill:currentColor}
+    .edge,.glyph{stroke:currentColor;stroke-width:2.65;fill:none;stroke-linecap:round;stroke-linejoin:round}
+    .dash{stroke-dasharray:7 6}.edge-bg{stroke:var(--bg);stroke-width:6;fill:none}.arrow{fill:currentColor;stroke:currentColor;stroke-width:1;stroke-linejoin:round}
+    .well{fill:currentColor;fill-opacity:.10}.pill{fill:var(--tile);stroke:currentColor;stroke-opacity:.36;stroke-width:1.2}
+    .ink .node{fill:var(--ink);stroke:var(--ink)}.ink text{fill:var(--inverted)}.ink use{color:var(--inverted)}.ink .well{fill:var(--inverted);fill-opacity:.15}
+    @media(prefers-color-scheme:dark){
+      svg{--bg:#0e1928;--outline:#344862;--surface:#1a2b41;--ink:#e2efff;--soft:#c4d4e9;--border:#526b88;--inverted:#10213a;--slate:#a3bad2;--cluster:#132235;--tile:#14243a}
+      .blue{color:#94baff}.green{color:#64dfc6}.violet{color:#c4adff}.amber{color:#ffbc7f}.red{color:#ff9eac}
+    }
+  </style>
+  <defs>
+    <g id="i-check" class="glyph"><circle cx="24" cy="24" r="20"/><path d="m14 24 7 7 14-15"/></g>
+    <g id="i-db" class="glyph"><ellipse cx="24" cy="10" rx="17" ry="6"/><path d="M7 10v28c0 8 34 8 34 0V10M7 24c0 8 34 8 34 0"/></g>
+    <g id="i-doc" class="glyph"><path d="M10 4h19l9 9v31H10zM28 4v11h10M16 22h15M16 29h15M16 36h9"/></g>
+    <g id="i-graph" class="glyph"><path d="m12 13 13 11-14 12m14-12 11-15M25 24l12 11"/><circle cx="10" cy="11" r="6"/><circle cx="25" cy="24" r="6"/><circle cx="38" cy="8" r="5"/><circle cx="9" cy="38" r="5"/><circle cx="39" cy="37" r="6"/></g>
+    <g id="i-join" class="glyph"><circle cx="10" cy="8" r="5"/><circle cx="24" cy="40" r="5"/><circle cx="38" cy="8" r="5"/><path d="M10 13c0 12 14 7 14 22m14-22c0 12-14 7-14 22"/></g>
+    <g id="i-scale" class="glyph"><path d="M24 5v36m-10 1h20M6 12h36M10 12 2 29q8 10 16 0Zm28 0-8 17q8 10 16 0ZM2 29h16m12 0h16"/></g>
+    <g id="i-search" class="glyph"><circle cx="20" cy="20" r="15"/><path d="M31 31l13 13M13 21l4 4 10-11"/></g>
+    <g id="i-stack" class="glyph"><path d="M3 14 24 4l21 10-21 10ZM3 24l21 10 21-10M3 34l21 10 21-10"/></g>
+  </defs>
+  <rect x="1" y="1" width="784" height="1346" rx="22" class="page"/>
+  <g transform="translate(26 26)">
+    <rect class="panel" x="376" y="425" width="350" height="862.5" rx="17"/>
+    <rect class="panel" x="8" y="8" width="360" height="726.5" rx="17"/>
+    <g class="gray"><path d="M198,160.24 C198,169.6 198,180.1 198,190.59" class="edge-bg"/><path d="M198,160.24 C198,169.6 198,180.1 198,190.59" class="edge"/><polygon class="arrow" points="201.61,190.55 198,200.85 194.4,190.55"/></g>
+    <g class="gray"><path d="M198,304.41 C198,314.41 198,324.91 198,334.84" class="edge-bg"/><path d="M198,304.41 C198,314.41 198,324.91 198,334.84" class="edge"/><polygon class="arrow" points="201.61,334.63 198,344.93 194.4,334.63"/></g>
+    <g class="gray"><path d="M198.73,417.27 C199,429.29 199.31,443.29 199.61,457.02" class="edge-bg"/><path d="M198.73,417.27 C199,429.29 199.31,443.29 199.61,457.02" class="edge"/><polygon class="arrow" points="203.21,456.82 199.84,467.2 196,456.98"/></g>
+    <g class="gray"><path d="M201.69,570.87 C201.82,580.57 201.97,590.89 202.11,600.99" class="edge-bg"/><path d="M201.69,570.87 C201.82,580.57 201.97,590.89 202.11,600.99" class="edge"/><polygon class="arrow" points="205.71,600.75 202.25,611.1 198.51,600.86"/></g>
+    <g class="gray"><path d="M545,555.29 C545,573.63 545,596.69 545,616.85" class="edge-bg"/><path d="M545,555.29 C545,573.63 545,596.69 545,616.85" class="edge"/><polygon class="arrow" points="548.61,616.68 545,626.98 541.4,616.68"/></g>
+    <g class="gray"><path d="M545,699.29 C545,712.91 545,729.14 545,744.84" class="edge-bg"/><path d="M545,699.29 C545,712.91 545,729.14 545,744.84" class="edge"/><polygon class="arrow" points="548.61,744.8 545,755.1 541.4,744.8"/></g>
+    <g class="gray"><path d="M546.03,858.87 C546.24,868.57 546.46,878.89 546.67,888.99" class="edge-bg"/><path d="M546.03,858.87 C546.24,868.57 546.46,878.89 546.67,888.99" class="edge"/><polygon class="arrow" points="550.27,888.73 546.88,899.1 543.06,888.88"/></g>
+    <g class="gray"><path d="M549.03,1002.87 C549.24,1012.57 549.46,1022.89 549.67,1032.99" class="edge-bg"/><path d="M549.03,1002.87 C549.24,1012.57 549.46,1022.89 549.67,1032.99" class="edge"/><polygon class="arrow" points="553.27,1032.73 549.88,1043.1 546.06,1032.88"/></g>
+    <g class="gray"><path d="M551,1146.96 C551,1156.78 551,1167.12 551,1177.02" class="edge-bg"/><path d="M551,1146.96 C551,1156.78 551,1167.12 551,1177.02" class="edge"/><polygon class="arrow" points="554.61,1176.85 551,1187.15 547.4,1176.85"/></g>
+    <g class="violet"><path d="M367.97,734.49 C383.43,740.91 398.96,747.36 414.05,753.62" class="edge-bg"/><path d="M367.97,734.49 C383.43,740.91 398.96,747.36 414.05,753.62" class="edge dash"/><polygon class="arrow" points="415.32,750.25 423.45,757.53 412.56,756.91"/></g>
+    <rect fill="var(--cluster)" x="16" y="12" width="344" height="56" rx="8"/><text x="188" y="34.6" class="head">index build (once per finished 512-key</text><text x="188" y="56.6" class="head">block, never rebuilt)</text>
+    <rect fill="var(--cluster)" x="490.5" y="429" width="121" height="34" rx="8"/><text x="551" y="451.6" class="head">query time</text>
+    <g class="ink"><rect class="node" x="122.5" y="92" width="151" height="68" rx="14"/><circle class="well" cx="153.5" cy="126" r="20"/><use xlink:href="#i-doc" transform="translate(140.3,112.8) scale(.55)"/><text x="219" y="132" class="main">raw keys</text></g>
+    <g class="green"><rect class="node" x="57" y="205" width="282" height="99" rx="14"/><circle class="well" cx="88" cy="254.5" r="20"/><use xlink:href="#i-db" transform="translate(74.8,241.3) scale(.55)"/><text x="219" y="237.5" class="main">project to 64-dim index</text><text x="219" y="260.5" class="main">space</text><text x="219" y="283.5" class="sub">PCA-fitted or random</text></g>
+    <g class="green"><rect class="node" x="48" y="349" width="300" height="68" rx="14"/><circle class="well" cx="79" cy="383" r="20"/><use xlink:href="#i-join" transform="translate(65.8,369.8) scale(.55)"/><text x="219" y="389" class="main">pool every 4 latents into 1</text></g>
+    <g class="violet"><rect class="node" x="58" y="471.5" width="286" height="99" rx="14"/><circle class="well" cx="89" cy="521" r="20"/><use xlink:href="#i-graph" transform="translate(75.8,507.8) scale(.55)"/><text x="222" y="504" class="main">k-means into buckets of</text><text x="222" y="527" class="main">~2 latents = 8 keys</text><text x="222" y="550" class="sub">keep centroids</text></g>
+    <g class="blue"><rect class="node" x="61" y="615.5" width="284" height="99" rx="14"/><circle class="well" cx="92" cy="665" r="20"/><use xlink:href="#i-graph" transform="translate(78.8,651.8) scale(.55)"/><text x="224" y="648" class="main">cluster bucket centroids</text><text x="224" y="671" class="main">into super-buckets</text><text x="224" y="694" class="sub">optional 2nd level</text></g>
+    <g class="ink"><rect class="node" x="472" y="487" width="146" height="68" rx="14"/><circle class="well" cx="503" cy="521" r="20"/><use xlink:href="#i-search" transform="translate(489.8,507.8) scale(.55)"/><text x="566" y="527" class="main">query</text></g>
+    <g class="blue"><rect class="node" x="472" y="631" width="146" height="68" rx="14"/><circle class="well" cx="503" cy="665" r="20"/><use xlink:href="#i-stack" transform="translate(489.8,651.8) scale(.55)"/><text x="566" y="671" class="main">project</text></g>
+    <g class="violet"><rect class="node" x="401" y="759.5" width="288" height="99" rx="14"/><circle class="well" cx="432" cy="809" r="20"/><use xlink:href="#i-graph" transform="translate(418.8,795.8) scale(.55)"/><text x="566" y="792" class="main">score centroids</text><text x="566" y="815" class="sub">flat: all buckets / 2-level:</text><text x="566" y="838" class="sub">super then shortlist</text></g>
+    <g class="green"><rect class="node" x="406.5" y="903.5" width="283" height="99" rx="14"/><circle class="well" cx="437.5" cy="953" r="20"/><use xlink:href="#i-scale" transform="translate(424.3,939.8) scale(.55)"/><text x="569" y="936" class="main">top buckets -&gt; member</text><text x="569" y="959" class="main">keys</text><text x="569" y="982" class="sub">up to key budget</text></g>
+    <g class="green"><rect class="node" x="396.5" y="1047.5" width="309" height="99" rx="14"/><circle class="well" cx="427.5" cy="1097" r="20"/><use xlink:href="#i-check" transform="translate(414.3,1083.8) scale(.55)"/><text x="572" y="1080" class="main">union with 4 sink tokens,</text><text x="572" y="1103" class="main">512 recent keys, unfinished</text><text x="572" y="1126" class="main">tail</text></g>
+    <g class="green"><rect class="node" x="410" y="1191.5" width="282" height="76" rx="14"/><circle class="well" cx="441" cy="1229.5" r="20"/><use xlink:href="#i-check" transform="translate(427.8,1216.3) scale(.55)"/><text x="572" y="1224" class="main">exact softmax attention</text><text x="572" y="1247" class="main">over selected keys</text></g>
+  </g>
+</svg>

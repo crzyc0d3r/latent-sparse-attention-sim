@@ -10,22 +10,7 @@ LSA replaces the scan with cluster-based search, the same idea as an IVF index i
 
 ## How it works
 
-```mermaid
-flowchart LR
-    subgraph build["index build (once per finished 512-key block, never rebuilt)"]
-        K[raw keys] --> P[project to 64-dim index space<br/>PCA-fitted or random]
-        P --> Q[pool every 4 latents into 1]
-        Q --> C[k-means into buckets of ~2 latents = 8 keys<br/>keep centroids]
-        C --> S[cluster bucket centroids into super-buckets<br/>optional 2nd level]
-    end
-    subgraph query["query time"]
-        q[query] --> qp[project] --> sc[score centroids<br/>flat: all buckets / 2-level: super then shortlist]
-        sc --> top[top buckets -> member keys<br/>up to key budget]
-        top --> U[union with 4 sink tokens, 512 recent keys, unfinished tail]
-        U --> A[exact softmax attention over selected keys]
-    end
-    build -.-> sc
-```
+![Latent Sparse Attention Simulator · Architecture and data flow](docs/architecture.svg)
 
 `LatentIndex.append()` consumes keys incrementally. Whenever 512 keys have accumulated it builds a block: project, pool 4 to 1, k-means the pooled latents into buckets of about two latents (eight raw keys), store centroids and member lists, and cluster those centroids once more into super-buckets. Keys that have not yet filled a block form a tail that is always attended. `select()` projects the query, scores centroids (all of them in flat mode, or super-centroids then the buckets they contain in two-level mode), keeps the best buckets, expands them to their member keys up to a key budget, adds sink and recent keys, and returns the index set together with an exact count of score operations.
 
@@ -34,7 +19,7 @@ The index projection stands in for the learned projection of the real method: `f
 ## Run
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 python -m lsa bench                       # 16k keys, topics in runs of 32, flat centroid scan
 python -m lsa bench --run 1               # fully shuffled topics (hardest case for any pooling)
 python -m lsa bench --top-super 32        # two-level search: super-centroids, then a shortlist
