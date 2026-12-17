@@ -4,7 +4,7 @@ A NumPy simulation of **Latent Sparse Attention (LSA)**: sparse attention whose 
 
 ## Why
 
-Sparse attention reads only a handful of keys per query, but *something* still has to pick those keys. In most existing schemes that picker scores every key (or every pooled key, or every positional block), so it stays O(T) per query and O(T^2) for prefill. At very long contexts the indexer, not the attention kernel, becomes the bottleneck. Grouping keys by position has a second problem: one relevant key sitting among unrelated neighbours gets averaged away in the block summary.
+Sparse attention reads only a handful of keys per query, but *something* still has to pick those keys. In most existing schemes that picker scores every key (or every pooled key, or every positional block), so it stays $`O(T)`$ per query and $`O(T^2)`$ for prefill with $`T`$ keys. At very long contexts the indexer, not the attention kernel, becomes the bottleneck. Grouping keys by position has a second problem: one relevant key sitting among unrelated neighbours gets averaged away in the block summary.
 
 LSA replaces the scan with cluster-based search, the same idea as an IVF index in vector search: project keys into an index space, pool, cluster each finished block into small buckets with centroids, and let a query score centroids first. The expanded keys are then handed to an *unchanged* exact attention kernel. This simulator lets you see both effects on numbers you can inspect: how many score operations each indexer performs per query, and whether it recovers the keys that matter.
 
